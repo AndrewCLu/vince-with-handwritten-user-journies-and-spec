@@ -1,0 +1,953 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── BetterAuth Tables ────────────────────────────────────────────
+// These tables are managed by BetterAuth. Do not modify manually.
+
+model user {
+  id                    String    @id
+  name                  String
+  email                 String    @unique
+  emailVerified         Boolean
+  image                 String?
+  employeeId            Int?      @unique
+  createdAt             DateTime
+  updatedAt             DateTime
+  failedLoginAttempts   Int       @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  pendingEmail          String?
+  pendingEmailToken     String?
+  pendingEmailExpiresAt DateTime?
+  emailDigestFrequency  String    @default("daily")
+  emailDigestTime       String    @default("08:00")
+  sessions              session[]
+  accounts              account[]
+  employee              Employee? @relation(fields: [employeeId], references: [id])
+  payrollRuns           PayrollRun[]
+  timeSheets            TimeSheet[]
+  alertRecipients       AlertRecipient[]
+  alertsCreated         Alert[]          @relation("alertCreator")
+  alertPreferences      AlertPreference[]
+  bugReports            BugReport[]
+}
+
+model session {
+  id         String   @id
+  userId     String
+  token      String   @unique
+  expiresAt  DateTime
+  ipAddress  String?
+  userAgent  String?
+  rememberMe Boolean  @default(false)
+  createdAt  DateTime
+  updatedAt  DateTime
+  user       user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model account {
+  id         String   @id
+  userId     String
+  accountId  String
+  providerId String
+  password   String?
+  createdAt  DateTime
+  updatedAt  DateTime
+  user       user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime
+  updatedAt  DateTime
+}
+
+// ─── Application Tables ───────────────────────────────────────────
+
+enum QbAccountType {
+  GROSS_PAY
+  BENEFITS
+  PAYROLL_TAX
+  WORKERS_COMP
+}
+
+model Department {
+  id                String             @id @default(uuid())
+  name              String             @unique
+  isActive          Boolean            @default(true)
+  employees         Employee[]
+  qbAccountMappings QbAccountMapping[]
+  createdAt         DateTime           @default(now())
+}
+
+model Employee {
+  id                         Int                          @id @default(autoincrement())
+  unique                     String                       @unique @default(uuid())
+  name                       String
+  lastName                   String?
+  employeeNumber             String                       @unique
+  companyEmail               String?                      @unique
+  phoneNumber                String?
+  supervisorId               Int?
+  supervisor                 Employee?                    @relation("EmployeeSupervisor", fields: [supervisorId], references: [id])
+  subordinates               Employee[]                   @relation("EmployeeSupervisor")
+  isHourly                   Boolean
+  departmentId               String
+  department                 Department                   @relation(fields: [departmentId], references: [id])
+  workersCompRate            Float                        @default(0)
+  annualSalary               Float?
+  ptoVacationHours           Float?
+  ptoHolidayHours            Float?
+  ptoSickHours               Float?
+  ptoPersonalHours           Float?
+  ptoVacationDays            Float?
+  ptoHolidayDays             Float?
+  ptoSickDays                Float?
+  ptoPersonalDays            Float?
+  defaultHomeBaseId          String?
+  defaultHomeBase            HomeBase?                    @relation(fields: [defaultHomeBaseId], references: [id])
+  defaultPayClassificationId String?
+  defaultPayClassification   PayClassification?           @relation(fields: [defaultPayClassificationId], references: [id])
+  defaultBenefitsId          String?
+  defaultBenefits            Benefits?                    @relation(fields: [defaultBenefitsId], references: [id])
+  benefitsAppliedToPto       Boolean?
+  shiftDiff2nd               Float?
+  shiftDiff3rd               Float?
+  additionalHourlyRate       Float?
+  isProjectManager           Boolean                      @default(false)
+  isWorkspaceOwner           Boolean                      @default(false)
+  isActive                   Boolean                      @default(true)
+  userId                     String?                      @unique
+  user                       user?
+  permissions                EmployeePermission[]
+  invitations                EmployeeInvitation[]
+  timeEntries                TimeEntry[]
+  materialEntries            MaterialEntry[]
+  rentalEntries              RentalEntry[]
+  toolsGeneralEntries        ToolsGeneralExpenseEntry[]
+  subcontractorEntries       SubcontractorEntry[]
+  dailyLogEntries            DailyLogEntry[]
+  tmEmployeeEntries          TmEmployeeEntry[]
+  tmSpectraSignerSheets      TmSheet[]                    @relation("TmSpectraSigner")
+  managedProjects            Project[]                    @relation("ProjectManager")
+  spectraRepresentativeFor   CustomerSpectraRepresentative[]
+  payrollEntries             PayrollEntry[]
+  calendarEvents             CalendarEvent[]
+  timeOffRequestsFor         TimeOffRequest[]             @relation("TimeOffRequestsFor")
+  timeOffRequestsBy          TimeOffRequest[]             @relation("TimeOffRequestsBy")
+  timeOffRequestsToApprove   TimeOffRequest[]             @relation("TimeOffRequestsToApprove")
+  createdAt                  DateTime                     @default(now())
+}
+
+model EmployeeInvitation {
+  id         String   @id @default(uuid())
+  employeeId Int      @unique
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  email      String   @unique
+  isActive   Boolean  @default(true)
+  isRedeemed Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model EmployeePermission {
+  id             String   @id @default(uuid())
+  employeeId     Int
+  employee       Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  permissionName String
+  createdAt      DateTime @default(now())
+
+  @@unique([employeeId, permissionName])
+}
+
+model Customer {
+  id                     Int                              @id @default(autoincrement())
+  name                   String
+  customerNumber         String                           @unique
+  address                String
+  isActive               Boolean                          @default(true)
+  pointOfContactId       Int?
+  pointOfContact         CustomerRepresentative?          @relation("PointOfContact", fields: [pointOfContactId], references: [id])
+  representatives        CustomerRepresentative[]         @relation("CustomerRepresentatives")
+  spectraRepresentatives CustomerSpectraRepresentative[]
+  projects               Project[]
+  createdAt              DateTime                         @default(now())
+}
+
+model CustomerSpectraRepresentative {
+  id         String   @id @default(uuid())
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  employeeId Int
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([customerId, employeeId])
+}
+
+model CustomerRepresentative {
+  id                   Int                 @id @default(autoincrement())
+  customerId           Int
+  customer             Customer            @relation("CustomerRepresentatives", fields: [customerId], references: [id], onDelete: Cascade)
+  pointOfContactFor    Customer[]          @relation("PointOfContact")
+  name                 String
+  email                String
+  phoneNumber          String?
+  canSignTm            Boolean             @default(false)
+  canReceiveTmEmail    Boolean             @default(true)
+  createdAt            DateTime            @default(now())
+  tmSignatureTokens   TmSignatureToken[]
+}
+
+model Project {
+  id                                        Int                          @id @default(autoincrement())
+  name                                      String
+  jobNumber                                 String                       @unique
+  customerId                                Int
+  customer                                  Customer                     @relation(fields: [customerId], references: [id])
+  siteAddress                               String?
+  billingAddress                            String?
+  startDate                                 DateTime?
+  completionDeadline                        DateTime?
+  dateCompleted                             DateTime?
+  dateClosed                                DateTime?
+  invoiceNumbers                            String[]
+  overhead                                  String?
+  markup                                    String?
+  projectManagerId                          Int?
+  projectManager                            Employee?                    @relation("ProjectManager", fields: [projectManagerId], references: [id])
+  estimator                                 String?
+  estimateNumber                            String?
+  estimateMaterialAmount                    Float?
+  estimateSubcontractorAmount               Float?
+  estimateRentalAmount                      Float?
+  estimateToolsGeneralAmount                Float?
+  dateAwarded                               DateTime?
+  jobStatus                                 JobStatus                    @default(ACTIVE)
+  customerPoNumber                          String?
+  generalContractor                         String?
+  generalContractorJobNumber                String?
+  generalContractorOfficePhoneNumber        String?
+  generalContractorProjectManager           String?
+  generalContractorProjectManagerCellNumber String?
+  generalContractorSuperIntendent           String?
+  generalContractorSuperIntendentCellNumber String?
+  projectBidAmount                          Float?
+  bidAverageHourlyRate                      Float?
+  bidTotalHours                             Float?
+  isRecurringBilling                        Boolean                      @default(false)
+  pencilCopyMonthlyDate                     Int?
+  invoiceMonthlyDate                        Int?
+  isCompleted                               Boolean                      @default(false)
+  timeEntries                               TimeEntry[]
+  materialEntries                           MaterialEntry[]
+  rentalEntries                             RentalEntry[]
+  toolsGeneralEntries                       ToolsGeneralExpenseEntry[]
+  subcontractorEntries                      SubcontractorEntry[]
+  dailyLogEntries                           DailyLogEntry[]
+  tmSheets                                  TmSheet[]
+  changeOrderEntries                        ChangeOrderEntry[]
+  committedCostEntries                      CommittedCostEntry[]
+  billingEntries                            BillingEntry[]
+  reminders                                 Reminder[]
+  tmRecipients                              ProjectTmRecipient[]
+  createdAt                                 DateTime                     @default(now())
+}
+
+enum JobStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum BillingStage {
+  PENCIL_COPY
+  FINAL_INVOICE
+}
+
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum Shift {
+  FIRST
+  SECOND
+  THIRD
+}
+
+enum TimeEntryStatus {
+  PENDING
+  SENT_TO_SUPERVISOR
+  UNDER_REVIEW_BY_SUPERVISOR
+  APPROVED_BY_SUPERVISOR
+  SENT_TO_PAYROLL
+  UNDER_REVIEW_BY_PAYROLL
+  APPROVED_BY_PAYROLL
+}
+
+enum TimeSheetStatus {
+  PENDING
+  SUBMITTED
+  APPROVED_BY_SUPERVISOR
+  APPROVED_BY_PAYROLL
+  REJECTED_BY_PAYROLL
+  KICKED_BACK_TO_AUTHOR
+}
+
+model TimeSheet {
+  id                         String          @id @default(uuid())
+  timesheetNumber            Int             @default(autoincrement()) @unique
+  weekStartDate              DateTime
+  status                     TimeSheetStatus @default(PENDING)
+  payrollApprovedEmployeeIds Int[]           @default([])
+  kickbackNote               String?
+  submittedAt                DateTime?
+  createdByUserId            String
+  createdBy                  user            @relation(fields: [createdByUserId], references: [id])
+  entries                    TimeEntry[]
+  createdAt                  DateTime        @default(now())
+  updatedAt                  DateTime        @updatedAt
+}
+
+model TimeEntry {
+  id                  String          @id @default(uuid())
+  projectId           Int?
+  project             Project?        @relation(fields: [projectId], references: [id])
+  employeeId          Int
+  employee            Employee        @relation(fields: [employeeId], references: [id])
+  date                DateTime
+  weekday             Weekday
+  shift               Shift           @default(FIRST)
+  standardTimeHours   Float           @default(0)
+  overtimeHours       Float           @default(0)
+  doubleTimeHours     Float           @default(0)
+  ptoVacationHours    Float           @default(0)
+  ptoHolidayHours     Float           @default(0)
+  ptoSickHours        Float           @default(0)
+  ptoPersonalHours    Float           @default(0)
+  status              TimeEntryStatus @default(PENDING)
+  homeBaseId          String?
+  homeBase            HomeBase?       @relation(fields: [homeBaseId], references: [id])
+  payClassificationId String?
+  payClassification   PayClassification? @relation(fields: [payClassificationId], references: [id])
+  benefitsId          String?
+  benefits            Benefits?       @relation(fields: [benefitsId], references: [id])
+  additionalHourlyRate Float?
+  payrollRunId        String?
+  payrollRun          PayrollRun?     @relation(fields: [payrollRunId], references: [id])
+  timeSheetId         String?
+  timeSheet           TimeSheet?      @relation(fields: [timeSheetId], references: [id], onDelete: Cascade)
+  createdByUserId     String
+  createdAt           DateTime        @default(now())
+}
+
+model ExpenseCategory {
+  id        String          @id @default(uuid())
+  name      String
+  entryType String?
+  isSystem  Boolean         @default(false)
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+  materialEntries MaterialEntry[]
+}
+
+model MaterialEntry {
+  id                          String             @id @default(uuid())
+  projectId                   Int?
+  project                     Project?           @relation(fields: [projectId], references: [id])
+  employeeId                  Int?
+  employee                    Employee?          @relation(fields: [employeeId], references: [id])
+  expenseCategoryId           String?
+  expenseCategory             ExpenseCategory?   @relation(fields: [expenseCategoryId], references: [id])
+  receiptUrl                  String?
+  date                        DateTime
+  vendor                      String
+  amount                      Float
+  poNumber                    String?
+  description                 String?
+  committedCostEntryId        String?
+  committedCostEntry          CommittedCostEntry? @relation(fields: [committedCostEntryId], references: [id])
+  isDraft                     Boolean            @default(false)
+  isSentToAccountsPayable     Boolean            @default(false)
+  isApprovedByAccountsPayable Boolean            @default(false)
+  createdByUserId             String
+  createdAt                   DateTime           @default(now())
+}
+
+model RentalEntry {
+  id                          String             @id @default(uuid())
+  projectId                   Int
+  project                     Project            @relation(fields: [projectId], references: [id])
+  employeeId                  Int?
+  employee                    Employee?          @relation(fields: [employeeId], references: [id])
+  receiptUrl                  String?
+  date                        DateTime
+  vendor                      String
+  amount                      Float
+  poNumber                    String?
+  description                 String?
+  committedCostEntryId        String?
+  committedCostEntry          CommittedCostEntry? @relation(fields: [committedCostEntryId], references: [id])
+  isDraft                     Boolean            @default(false)
+  isSentToAccountsPayable     Boolean            @default(false)
+  isApprovedByAccountsPayable Boolean            @default(false)
+  createdByUserId             String
+  createdAt                   DateTime           @default(now())
+}
+
+model ToolsGeneralExpenseEntry {
+  id                          String    @id @default(uuid())
+  projectId                   Int
+  project                     Project   @relation(fields: [projectId], references: [id])
+  employeeId                  Int?
+  employee                    Employee? @relation(fields: [employeeId], references: [id])
+  receiptUrl                  String?
+  date                        DateTime
+  vendor                      String
+  amount                      Float
+  poNumber                    String?
+  description                 String?
+  isDraft                     Boolean  @default(false)
+  isSentToAccountsPayable     Boolean  @default(false)
+  isApprovedByAccountsPayable Boolean  @default(false)
+  createdByUserId             String
+  createdAt                   DateTime @default(now())
+}
+
+model SubcontractorEntry {
+  id                          String             @id @default(uuid())
+  projectId                   Int
+  project                     Project            @relation(fields: [projectId], references: [id])
+  employeeId                  Int?
+  employee                    Employee?          @relation(fields: [employeeId], references: [id])
+  subcontractorName           String
+  date                        DateTime?
+  amount                      Float
+  poNumber                    String?
+  description                 String?
+  receiptUrl                  String?
+  committedCostEntryId        String?
+  committedCostEntry          CommittedCostEntry? @relation(fields: [committedCostEntryId], references: [id])
+  isDraft                     Boolean            @default(false)
+  isSentToAccountsPayable     Boolean            @default(false)
+  isApprovedByAccountsPayable Boolean            @default(false)
+  createdByUserId             String
+  createdAt                   DateTime           @default(now())
+}
+
+model DailyLogEntry {
+  id              String                  @id @default(uuid())
+  projectId       Int
+  project         Project                 @relation(fields: [projectId], references: [id])
+  employeeId      Int
+  employee        Employee                @relation(fields: [employeeId], references: [id])
+  date            DateTime
+  weekday         Weekday
+  weather         String?
+  temperature     String?
+  projectDelays   String?
+  subcontractors  SubcontractorLogEntry[]
+  notes           String?
+  pictureUrls     String[]
+  crewDescription String?
+  crewSize        Int?
+  createdByUserId String
+  createdAt       DateTime                @default(now())
+}
+
+model SubcontractorLogEntry {
+  id              String        @id @default(uuid())
+  dailyLogEntryId String
+  dailyLogEntry   DailyLogEntry @relation(fields: [dailyLogEntryId], references: [id], onDelete: Cascade)
+  name            String
+  crewSize        Int?
+  hours           Float?
+  createdAt       DateTime      @default(now())
+}
+
+model TmSignatureToken {
+  id                       String                  @id @default(uuid())
+  tmSheetId                String
+  tmSheet                  TmSheet                 @relation(fields: [tmSheetId], references: [id], onDelete: Cascade)
+  customerRepresentativeId Int?
+  customerRepresentative   CustomerRepresentative? @relation(fields: [customerRepresentativeId], references: [id], onDelete: Cascade)
+  recipientEmail           String?
+  recipientName            String?
+  token                    String                  @unique
+  expiresAt                DateTime
+  createdAt                DateTime                @default(now())
+
+  @@index([token])
+  @@index([tmSheetId])
+}
+
+model TmSheet {
+  id                                String                 @id @default(uuid())
+  projectId                         Int
+  project                           Project                @relation(fields: [projectId], references: [id])
+  tmNumber                          Int                    @default(autoincrement())
+  signatureTokens                   TmSignatureToken[]
+  tmSheetUrl                        String?
+  description                       String?
+  pictureUrls                       String[]
+  laborPhotos                       String[]
+  materialPhotos                    String[]
+  equipmentPhotos                   String[]
+  subcontractorPhotos               String[]
+  otherPhotos                       String[]
+  customerRepresentativeName        String?
+  customerRepresentativeEmail       String?
+  customerRepresentativePhoneNumber String?
+  signerName                        String?
+  signatureUrl                      String?
+  emailRecipients                   String[]
+  emailCcRecipients                 String[]
+  employees                         TmEmployeeEntry[]
+  equipment                         TmEquipmentEntry[]
+  subcontractors                    TmSubcontractorEntry[]
+  materials                         TmMaterialEntry[]
+  others                            TmOtherEntry[]
+  isDraft                           Boolean                @default(false)
+  isComplete                        Boolean                @default(false)
+  spectraSignerEmployeeId           Int?
+  spectraSignerEmployee             Employee?              @relation("TmSpectraSigner", fields: [spectraSignerEmployeeId], references: [id])
+  spectraSignerName                 String?
+  spectraSignatureUrl               String?
+  spectraSignatureSkipped           Boolean                @default(false)
+  customerSignatureSkipped          Boolean                @default(false)
+  createdByUserId                   String
+  createdAt                         DateTime               @default(now())
+
+  @@unique([tmNumber])
+}
+
+model TmEmployeeEntry {
+  id                String   @id @default(uuid())
+  tmSheetId         String
+  tmSheet           TmSheet  @relation(fields: [tmSheetId], references: [id], onDelete: Cascade)
+  employeeId        Int
+  employee          Employee @relation(fields: [employeeId], references: [id])
+  date              DateTime
+  straightTimeHours Float    @default(0)
+  overtimeHours     Float    @default(0)
+  doubleTimeHours   Float    @default(0)
+  rate              Float?
+  amount            Float?
+  createdAt         DateTime @default(now())
+}
+
+model TmEquipmentEntry {
+  id            String   @id @default(uuid())
+  tmSheetId     String
+  tmSheet       TmSheet  @relation(fields: [tmSheetId], references: [id], onDelete: Cascade)
+  equipment     String
+  date          DateTime
+  unitOfMeasure String?
+  quantity      Int      @default(1)
+  createdAt     DateTime @default(now())
+}
+
+model TmSubcontractorEntry {
+  id            String   @id @default(uuid())
+  tmSheetId     String
+  tmSheet       TmSheet  @relation(fields: [tmSheetId], references: [id], onDelete: Cascade)
+  subcontractor String
+  hours         Float?
+  date          DateTime
+  createdAt     DateTime @default(now())
+}
+
+model TmMaterialEntry {
+  id            String   @id @default(uuid())
+  tmSheetId     String
+  tmSheet       TmSheet  @relation(fields: [tmSheetId], references: [id], onDelete: Cascade)
+  material      String
+  date          DateTime
+  unitOfMeasure String?
+  quantity      Int      @default(1)
+  createdAt     DateTime @default(now())
+}
+
+model TmOtherEntry {
+  id            String   @id @default(uuid())
+  tmSheetId     String
+  tmSheet       TmSheet  @relation(fields: [tmSheetId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  quantity      Float    @default(1)
+  unitOfMeasure String?
+  total         Float?
+  date          DateTime
+  createdAt     DateTime @default(now())
+}
+
+model AdminSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model ChangeOrderEntry {
+  id                   String    @id @default(uuid())
+  projectId            Int
+  project              Project   @relation(fields: [projectId], references: [id])
+  amount               Float?
+  isApproved           Boolean   @default(true)
+  laborHours           Float?
+  laborDollarValue     Float?
+  averageHourlyRate    Float?
+  materialAmount       Float?
+  subcontractorAmount  Float?
+  rentalAmount         Float?
+  toolsGeneralAmount   Float?
+  description          String?
+  dateCompleted        DateTime?
+  createdAt            DateTime  @default(now())
+}
+
+model CommittedCostEntry {
+  id                        String               @id @default(uuid())
+  projectId                 Int
+  project                   Project              @relation(fields: [projectId], references: [id])
+  vendorName                String
+  description               String?
+  poNumber                  String?
+  poAmount                  Float?
+  amountInvoiced            Float?
+  poDate                    DateTime?
+  w9Url                     String?
+  coiUrl                    String?
+  subcontractorAgreementUrl String?
+  costType                  String?
+  retainagePercentage       Float                @default(0)
+  retainedAmount            Float                @default(0)
+  invoices                  VendorInvoice[]
+  materialEntries           MaterialEntry[]
+  rentalEntries             RentalEntry[]
+  subcontractorEntries      SubcontractorEntry[]
+  createdAt                 DateTime             @default(now())
+}
+
+model VendorInvoice {
+  id                   String             @id @default(uuid())
+  committedCostEntryId String
+  committedCostEntry   CommittedCostEntry @relation(fields: [committedCostEntryId], references: [id], onDelete: Cascade)
+  invoiceNumber        Float
+  invoiceDate          DateTime
+  invoiceAmount        Float
+  invoiceUrl           String?
+  isPaid               Boolean            @default(false)
+  paidAmount           Float?
+  paidDate             DateTime?
+  invoiceDueDate       DateTime?
+  createdAt            DateTime           @default(now())
+}
+
+model BillingEntry {
+  id                      String       @id @default(uuid())
+  projectId               Int
+  project                 Project      @relation(fields: [projectId], references: [id])
+  stage                   BillingStage @default(PENCIL_COPY)
+  amountBilled            Float
+  amountReceived          Float?
+  dateBilled              DateTime
+  dateReceived            DateTime?
+  quickbooksInvoiceNumber String?
+  notes                   String?
+  createdAt               DateTime @default(now())
+}
+
+model HomeBase {
+  id                 String              @id @default(uuid())
+  title              String
+  isActive           Boolean             @default(true)
+  payClassifications PayClassification[]
+  employees          Employee[]
+  timeEntries        TimeEntry[]
+  createdAt          DateTime            @default(now())
+}
+
+model PayClassification {
+  id          String      @id @default(uuid())
+  homeBaseId  String
+  homeBase    HomeBase    @relation(fields: [homeBaseId], references: [id])
+  title       String
+  isSalary    Boolean     @default(false)
+  hourlyRate  Float
+  isActive    Boolean     @default(true)
+  employees   Employee[]
+  timeEntries TimeEntry[]
+  createdAt   DateTime    @default(now())
+}
+
+model Benefits {
+  id        String            @id @default(uuid())
+  title     String
+  isActive  Boolean           @default(true)
+  lineItems BenefitLineItem[]
+  employees Employee[]
+  timeEntries TimeEntry[]
+  createdAt DateTime          @default(now())
+}
+
+model BenefitLineItem {
+  id          String   @id @default(uuid())
+  benefitId   String
+  benefit     Benefits @relation(fields: [benefitId], references: [id], onDelete: Cascade)
+  title       String
+  isDeduction Boolean  @default(false)
+  isHourly    Boolean  @default(true)
+  hourlyRate  Float?
+  percentage  Float?
+  createdAt   DateTime @default(now())
+}
+
+model PayrollRun {
+  id             String         @id @default(uuid())
+  weekEndingDate DateTime       @unique
+  runDate        DateTime       @default(now())
+  runByUserId    String
+  runByUser      user           @relation(fields: [runByUserId], references: [id])
+  isLocked       Boolean        @default(true)
+  payrollTaxRate Float          @default(0.0765)
+  entries        PayrollEntry[]
+  timeEntries    TimeEntry[]
+  createdAt      DateTime       @default(now())
+}
+
+model PayrollEntry {
+  id                     String                   @id @default(uuid())
+  payrollRunId           String
+  payrollRun             PayrollRun               @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employeeId             Int
+  employee               Employee                 @relation(fields: [employeeId], references: [id])
+  homeBaseTitle          String
+  payClassificationTitle String
+  hourlyRate             Float
+  totalStHours           Float
+  totalOtHours           Float
+  totalDtHours           Float
+  ptoVacationHours       Float
+  ptoHolidayHours        Float
+  ptoSickHours           Float
+  ptoPersonalHours       Float
+  totalLaborCost         Float
+  totalPtoCost           Float
+  totalBenefitsCost      Float
+  totalDeductionsCost    Float
+  additionalPay          Float          @default(0)
+  payrollTaxAmount       Float
+  benefitsAppliedToPto   Boolean
+  qbAccountNumber        String?
+  benefitSnapshots       PayrollBenefitSnapshot[]
+  createdAt              DateTime                 @default(now())
+
+  @@unique([payrollRunId, employeeId])
+}
+
+model PayrollBenefitSnapshot {
+  id                String       @id @default(uuid())
+  payrollEntryId    String
+  payrollEntry      PayrollEntry @relation(fields: [payrollEntryId], references: [id], onDelete: Cascade)
+  benefitLineItemId String?
+  title             String
+  isDeduction       Boolean
+  isHourly          Boolean
+  rate              Float
+  totalHoursApplied Float
+  calculatedAmount  Float
+  createdAt         DateTime     @default(now())
+}
+
+enum AlertType {
+  VENDOR_INVOICE_DUE
+  NEW_CUSTOMER_CREATED
+  NEW_PROJECT_CREATED
+  NEW_EMPLOYEE_CREATED
+  TIME_ENTRY_APPROVAL_REQUIRED
+  EXPENSE_ENTRY_APPROVAL_REQUIRED
+  REMINDER_DUE
+  PENCIL_COPY_DUE
+  FINAL_INVOICE_DUE
+  RECURRING_BILLING_REMINDER
+  PROJECT_COMPLETED
+  TIME_OFF_REQUEST
+  TIME_OFF_DECISION
+  TIMESHEET_REJECTED
+}
+
+
+
+enum CalendarEventCategory {
+  PTO
+  MEETING
+  HOLIDAY
+  TRAINING
+  OTHER
+}
+
+enum TimeOffType {
+  VACATION
+  SICK
+  PERSONAL
+  HOLIDAY
+}
+
+enum TimeOffRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
+model Alert {
+  id               String          @id @default(uuid())
+  type             AlertType
+  title            String
+  message          String
+  data             Json?
+  linkUrl          String?
+  linkedApprovalId String?
+  createdByUserId  String?
+  createdByUser    user?           @relation("alertCreator", fields: [createdByUserId], references: [id])
+  recipients       AlertRecipient[]
+  createdAt        DateTime        @default(now())
+}
+
+model AlertRecipient {
+  id         String    @id @default(uuid())
+  alertId    String
+  userId     String
+  readAt     DateTime?
+  archivedAt DateTime?
+  trashedAt  DateTime?
+  alert      Alert     @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  user       user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([alertId, userId])
+}
+
+model AlertPreference {
+  id        String    @id @default(uuid())
+  userId    String
+  alertType AlertType
+  enabled   Boolean   @default(true)
+  user      user      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, alertType])
+}
+
+model ProjectTmRecipient {
+  id        String   @id @default(uuid())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  email     String
+  name      String?
+  isSigner  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Reminder {
+  id           String   @id @default(uuid())
+  projectId    Int
+  project      Project  @relation(fields: [projectId], references: [id])
+  title        String
+  message      String?
+  reminderDate DateTime
+  isCompleted  Boolean  @default(false)
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model CalendarEvent {
+  id             String                @id @default(uuid())
+  title          String
+  startDate      DateTime
+  endDate        DateTime
+  allDay         Boolean               @default(false)
+  category       CalendarEventCategory @default(OTHER)
+  employeeId     Int?
+  employee       Employee?             @relation(fields: [employeeId], references: [id])
+  notes          String?
+  timeOffRequest TimeOffRequest?
+  createdById    String
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+}
+
+model TimeOffRequest {
+  id                      String               @id @default(uuid())
+  type                    TimeOffType
+  startDate               DateTime
+  endDate                 DateTime
+  notes                   String?
+  status                  TimeOffRequestStatus @default(PENDING)
+  employeeId              Int
+  employee                Employee             @relation("TimeOffRequestsFor", fields: [employeeId], references: [id])
+  requestedByEmployeeId   Int
+  requestedByEmployee     Employee             @relation("TimeOffRequestsBy", fields: [requestedByEmployeeId], references: [id])
+  supervisorEmployeeId    Int
+  supervisorEmployee      Employee             @relation("TimeOffRequestsToApprove", fields: [supervisorEmployeeId], references: [id])
+  reviewedByUserId        String?
+  reviewedAt              DateTime?
+  calendarEventId         String?              @unique
+  calendarEvent           CalendarEvent?       @relation(fields: [calendarEventId], references: [id])
+  createdByUserId         String
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+}
+
+model QbAccountMapping {
+  id            String        @id @default(uuid())
+  departmentId  String
+  department    Department    @relation(fields: [departmentId], references: [id])
+  accountType   QbAccountType
+  accountNumber String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([departmentId, accountType])
+}
+
+model Equipment {
+  id          String   @id @default(uuid())
+  name        String
+  type        String?
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model BugReport {
+  id                String   @id @default(uuid())
+  description       String
+  currentPage       String
+  environment       String
+  appSource         String
+  screenshotUrls    String[]
+  navigationHistory Json     @default("[]")
+  apiCallHistory    Json     @default("[]")
+  consoleErrors     Json     @default("[]")
+  userAgent         String
+  windowWidth       Int
+  windowHeight      Int
+  reporterUserId    String
+  reporterUser      user     @relation(fields: [reporterUserId], references: [id])
+  reporterName      String
+  reporterEmail     String
+  createdAt         DateTime @default(now())
+}

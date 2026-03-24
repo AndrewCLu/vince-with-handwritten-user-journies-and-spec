@@ -1,0 +1,8 @@
+﻿Account,Debit,Credit,Memo,Name,Billable
+56100,2256.52,,steve carroll,Builders Inc:141-25002,N
+56200,1661.22,,steve carroll,Builders Inc:141-25002,N
+56300,183.21,,steve carroll,Builders Inc:141-25002,N
+56100,500.53,,steve carroll,Vacation,
+66110,2256.52,,zach dunne,HSC:116-26001,N
+,,,,,
+,Everything should always be in the debit column,We will balance out the entry after we dowload the CSV file,Should be employee name,"Must be customer name with "":"" and the job number. No spaces","Always ""N"". Leave blank if anything other than a ""customer:jobnumber"" in ""Name"" field. Never ""Y"""

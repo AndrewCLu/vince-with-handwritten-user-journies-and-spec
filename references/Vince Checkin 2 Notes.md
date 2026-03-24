@@ -1,0 +1,145 @@
+- Employees
+  - Employee phone number
+  - If change hourly vs salary then only PTO hours vs PTO days pop up
+  - Classification & Benefits
+    - Pay Classifications should be all new for different home base
+  - Edit employee fields similar to creation
+  - Project managers should be able to set who they supervise as well
+- Customers
+  - Representatives
+    - Dropdown for if they can receive email for T&M or not
+  - 3 digit customer number
+    - Sort by customer number
+- Projects
+  - Manually decide job number instead of autodeciding it
+  - Sort by job number not job name
+    - Prefix is always 3 digit customer number
+  - Create “Estimate number” - identifier reference to estimation (ex: 26-001)
+  - Don’t need “Billing Due Date” for one off jobs - completion date is just the due date
+  - (1-28) should be changed to (1-31)
+  - “Bid Billed” and “Bid Received” can be “Amount Billed” and “Amount Received”
+  - Can see Total Project amount = bid amount + change orders approved + t&m amount
+  - “Bid Amount” becomes “Estimate Amount”
+  - Top line has estimate amount, change orders approved, t&m amount, total project amount (sum) at end
+  - Want material, subcontractors, rentals similar to labor where it shows the amount of total budget
+  - In project creation
+    - Have material amount
+    - Subcontractor amount
+    - Rentals amount
+    - These are estimate
+  - Update “Close Project” to “Send to Billing”
+  - Want permission for closing the project
+    - Some Foreman should be able to close project but not view financial information
+  - Make sure there is a way to open projects back up/see closed projects
+    - Add project closed date when project is closed
+  - Make sure all project fields available during creation are editable
+- Expenses
+  - Add pdf image view for a given expense
+  - Also add pdf image for admin expense creation
+  - “Expenses” tab should say “Material & Tools”
+  - Should say how much you budgeted for material and how much you used
+  - Renamed tab
+- Rentals
+  - Create a tab for rentals, same as m&t - budget and how much you used
+  - New tab
+- Tools & General Expenses
+  - Tools and permit costs
+  - New tab
+- Subcontractors
+  - New tab
+- Committed Costs
+  - Kind of a “merge” of your material and subcontractors
+  - Certain materials and subcontractor entries can be toggled to map to committed costs
+  - Click on a vendor, view all of the payments so far
+- Change Order
+  - Materials, subs, tools & general expenses, labor, etc.
+  - These fields should correspond to the above tabs, and add to them if approved
+  - Don’t need proposed and approved - just one number
+    - Should have approved vs denied (doesn’t add if denied, just draw red line through it but keep it there)
+- T&M
+  - All signers are optional, optionally need 1 signer
+  - Revisit desktop project view t&m creation
+  - T&M email recipients should be a project specific thing, not an admin level thing, set it within the T&M tab
+  - T&M email recipients for customer should also be per project
+    - Signer list for T&M sheets populated from customer representatives
+      - Check one signer
+    - Email received list for T&M sheets populated from customer representatives but can be unchecked
+      - Can also add someone new at the project level
+      - This is the “receive ticket” checkbox
+  - T&M signer name should populate above the signature
+- Daily logs
+  - Add pictures
+- Time entries
+  - When start typing employee or project, list starts to shrink (search)
+  - Make x at end of row larger
+  - Should be able to select customer and then project for time entry
+  - Update Sat/Sun to only have certain time entries
+  - Don’t want PTO applied to a certain job
+    - Click employee, instead of choosing a “customer/project”, one choice should just be “PTO” with the different PTO options
+    - Can’t add vacation time if already used
+    - Don’t want foreman to be able to put vacation hours for another foreman
+    - Can only add vacation time for themselves (Me in employees dropdown)
+  - Shift should be a line by line selection instead of per-sheet
+  - Shouldn’t be able to go into the future time wise and see future weeks
+  - “Undo delete feature”
+    - Web and mobile
+  - Where do you want time sheets to be reviewed by supervisors?
+- Expenses
+  - Need to be able to drag and drop pdf from email into app
+    - Autopopulate fields accordingly
+  - Where do you want expenses to be reviewed by supervisors?
+  - Ideally can start expenses on mobile, finish on web app
+- T&M desktop view
+  - Customer rep should be a dropdown
+  - Ideally can start T&M sheet on computer, get signature in field, don’t generate pdf/send emails without button
+- AR
+  - Change “PC” to “Pencil Copy”, “FI” to “Invoice”
+  - Can the system be smart and know if its a “Monthly Invoice” or “Final Invoice”?
+    - Then maybe can call “FI/MI”
+  - After closing a job out, can still put time against that job for that week
+    - Just time, not material
+    - Just until the end of the week putting time is available
+- AP
+  - Every committed cost should fall under “Material” or “Subcontractors”
+    - Anything we can get a quote for goes under committed costs
+    - Opposite is true - when adding material or subcontractor, can check “Apply to committed costs” and you add it to CC
+    - We are not double counting here ideally
+- Payroll
+  - No option to pick a different week
+    - Unless holiday week - then can get payroll done on a Friday
+    - Actually should just pick the next payroll run date sequentially
+- Admin
+  - Every home base should have its own pay classifications
+  - Edit home base, edit pay classifications for that home base, benefits
+  - Do not need “pay classifications” tab, should just be under “home base”
+  - Should have predefined mappings for QB stored here
+  - Should be able to create new Departments or Account Types
+  - Should be able to add line items to benefits or update existing benefits with CRUD for line items
+- Payroll
+  - Employees should only see their own payroll info
+  - Should see how many PTO they have left
+  - Need to check that employees can only see their own payroll
+  - Should be able to view individual employees and their info for the week
+    - Should have list of all employees here
+    - Need total hours for that employee for the week
+      - Different types of time
+      - Different shifts
+      - Different pay classification, home base
+      - Break down hours by each unique combo of these modifiers
+      - One row per job + shift + home base + pay classification + benefits
+  - Payroll should be editable in terms of what gets submitted to payroll being separate from time entries
+  - Need to see where supervisors view/edit/approve time entries
+  - Mass export payroll runs to csv
+    - Check boxes of many payroll runs
+- Approvals
+  - Have picture of the invoice
+  - Approvals should link to the task
+- Alerts
+  - AR should get an alert when job is completed by PM
+  - Alerts should be clickable and take you where you need to go
+    - Connect alert to approval, if you approve the alert goes away
+  - Remove read alerts, move to past folder to avoid clutter
+  - Alert number not going down when marking alerts as read
+  - Kinda like how email works
+    - Can move alerts from trash back to main folder, applies for everyone
+    - Moving alerts to trash should reflect in everyone - only one person needs to handle an alert

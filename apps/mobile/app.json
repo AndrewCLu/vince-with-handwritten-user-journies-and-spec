@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Spectra OS",
+    "slug": "spectra-os",
+    "version": "1.0.1",
+    "scheme": "spectra",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/336c2851-4216-44cc-b836-2bd812cfe799"
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.spectra.os",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Spectra OS needs camera access to capture receipts and daily log photos.",
+        "NSPhotoLibraryUsageDescription": "Spectra OS needs photo library access to upload receipts and daily log photos.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F8FAFC"
+      },
+      "package": "com.spectra.os",
+      "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Spectra OS needs camera access to capture receipts and daily log photos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Spectra OS needs photo library access to upload receipts and daily log photos."
+        }
+      ],
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "336c2851-4216-44cc-b836-2bd812cfe799"
+      },
+      "router": {
+        "origin": false
+      }
+    },
+    "owner": "cursive-computer"
+  }
+}
